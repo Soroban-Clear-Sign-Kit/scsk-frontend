@@ -104,6 +104,9 @@ export interface ClearSignMessages {
 
   // State Diffs & Pagination
   sectionStateDiffs: string;
+  diffBeforeLabel: string;
+  diffAfterLabel: string;
+  defaultTokenSymbol: string;
   diffPaginationPrevious: string;
   diffPaginationNext: string;
   diffPaginationStatus: (
@@ -226,6 +229,9 @@ export const DEFAULT_MESSAGES: ClearSignMessages = {
 
   // State Diffs & Pagination
   sectionStateDiffs: "State Modifications",
+  diffBeforeLabel: "Before:",
+  diffAfterLabel: "After:",
+  defaultTokenSymbol: "tokens",
   diffPaginationPrevious: "Previous",
   diffPaginationNext: "Next",
   diffPaginationStatus: (

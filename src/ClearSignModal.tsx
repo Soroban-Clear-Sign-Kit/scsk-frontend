@@ -46,6 +46,8 @@ export interface ClearSignModalProps {
   messages?: Partial<ClearSignMessages> | undefined;
   theme?: "light" | "dark" | "auto" | undefined;
   stateDiffs?: readonly StateDiffItem[] | undefined;
+  className?: string | undefined;
+  ariaLabel?: string | undefined;
 }
 
 const CheckCircleIcon: React.FC = () => (
@@ -132,6 +134,8 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
   messages,
   theme,
   stateDiffs,
+  className,
+  ariaLabel,
 }) => {
   const m = useClearSignMessages(messages);
   const [reviewed, setReviewed] = useState(false);
@@ -143,7 +147,11 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
   const decodedJson = useMemo(() => {
     if (!preview) return "{}";
     try {
-      return JSON.stringify(preview, null, 2);
+      return JSON.stringify(
+        preview,
+        (_key, value) => (typeof value === "bigint" ? value.toString() : value),
+        2,
+      );
     } catch {
       return "{}";
     }
@@ -299,10 +307,11 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
     return (
       <div className={styles.modalOverlay} data-theme={dataTheme}>
         <div
-          className={styles.modalContent}
+          className={`${styles.modalContent}${className ? ` ${className}` : ""}`}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="clearsign-modal-title"
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabel ? undefined : "clearsign-modal-title"}
           aria-busy={loading ? "true" : undefined}
           ref={modalRef}
           tabIndex={-1}
@@ -400,10 +409,11 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
   return (
     <div className={styles.modalOverlay} data-theme={dataTheme}>
       <div
-        className={styles.modalContent}
+        className={`${styles.modalContent}${className ? ` ${className}` : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="clearsign-modal-title"
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabel ? undefined : "clearsign-modal-title"}
         aria-describedby="clearsign-modal-description"
         ref={modalRef}
         tabIndex={-1}
@@ -608,29 +618,31 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
               </div>
             )}
 
-            <div className={styles.section}>
-              <h3 className={styles.sectionTitle}>
-                <button
-                  type="button"
-                  onClick={() => setXdrExpanded(!xdrExpanded)}
-                  aria-expanded={xdrExpanded}
-                >
-                  {xdrExpanded ? m.hideRawXdr : m.showRawXdr}
-                </button>
-              </h3>
-              {xdrExpanded && (
-                <div className={styles.rawXdr}>
-                  {preview.raw.xdr}
-                  <br />
+            {preview.raw?.xdr && (
+              <div className={styles.section}>
+                <h3 className={styles.sectionTitle}>
                   <button
                     type="button"
-                    onClick={() => handleCopy(preview.raw.xdr)}
+                    onClick={() => setXdrExpanded(!xdrExpanded)}
+                    aria-expanded={xdrExpanded}
                   >
-                    {m.copyXdr}
+                    {xdrExpanded ? m.hideRawXdr : m.showRawXdr}
                   </button>
-                </div>
-              )}
-            </div>
+                </h3>
+                {xdrExpanded && (
+                  <div className={styles.rawXdr}>
+                    {preview.raw.xdr}
+                    <br />
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(preview.raw.xdr)}
+                    >
+                      {m.copyXdr}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {activeTab === "raw" && (
@@ -646,7 +658,7 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
                     type="button"
                     className={styles.copyButton}
                     onClick={() => {
-                      handleCopy(preview.raw.xdr);
+                      handleCopy(preview.raw?.xdr ?? "");
                       setCopiedXdr(true);
                       setTimeout(() => setCopiedXdr(false), 2000);
                     }}
@@ -656,7 +668,7 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
                   </button>
                 </div>
                 <pre className={styles.rawCodeBlock}>
-                  <code>{preview.raw.xdr}</code>
+                  <code>{preview.raw?.xdr ?? ""}</code>
                 </pre>
               </div>
 

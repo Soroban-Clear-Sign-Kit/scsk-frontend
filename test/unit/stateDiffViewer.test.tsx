@@ -58,6 +58,32 @@ describe("StateDiffViewer Component", () => {
     expect(screen.getByText(/250/)).toBeInTheDocument();
   });
 
+  it("safely renders BigInt and circular state diff values with localized labels", () => {
+    const circular: Record<string, unknown> = { label: "loop" };
+    circular.self = circular;
+
+    const entries: StateDiffItem[] = [
+      {
+        key: "bigint-key",
+        type: "modify",
+        before: BigInt("12345678901234567890"),
+        after: circular,
+      },
+    ];
+
+    render(
+      <StateDiffViewer
+        entries={entries}
+        messages={{ diffBeforeLabel: "Antes:", diffAfterLabel: "Después:" }}
+      />,
+    );
+
+    expect(screen.getByText("Antes:")).toBeInTheDocument();
+    expect(screen.getByText("Después:")).toBeInTheDocument();
+    expect(screen.getByText(/"12345678901234567890"/)).toBeInTheDocument();
+    expect(screen.getByText("[Unserializable]")).toBeInTheDocument();
+  });
+
   it("paginates entries when count exceeds page size", () => {
     const entries: StateDiffItem[] = Array.from({ length: 35 }, (_, i) => ({
       key: `key-entry-${i + 1}`,

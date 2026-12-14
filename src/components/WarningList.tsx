@@ -72,6 +72,9 @@ const InfoIcon: React.FC = () => (
   </svg>
 );
 
+export const DEFAULT_WARNING_DOCS_BASE_URL =
+  "https://github.com/Soroban-Clear-Sign-Kit/scsk-frontend/blob/main/docs/WARNINGS.md";
+
 /**
  * Maps whatever warning shape the package receives onto the local WarningViewModel
  */
@@ -79,26 +82,30 @@ export function mapToWarningViewModel(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handles arbitrary backend/external warnings
   raw: any,
 ): WarningViewModel {
-  const code = String(raw?.code || "UNKNOWN_WARNING");
-  const rawSev = String(raw?.severity || "").toLowerCase();
+  const safeRaw = raw && typeof raw === "object" ? raw : {};
+  const code = String(safeRaw.code || "UNKNOWN_WARNING");
+  const rawSev = String(safeRaw.severity || "").toLowerCase();
 
   const severity: WarningSeverity =
     rawSev === "blocked" ? "blocked" : rawSev === "info" ? "info" : "review";
 
   const title =
-    raw?.title ||
+    safeRaw.title ||
     code
       .split("_")
+      .filter(Boolean)
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(" ");
+      .join(" ") ||
+    code;
 
   const explanation =
-    raw?.explanation ||
-    raw?.message ||
+    safeRaw.explanation ||
+    safeRaw.message ||
     DEFAULT_MESSAGES.defaultWarningExplanation;
 
   const docsUrl =
-    raw?.docsUrl || `https://docs.clearsign.io/warnings/${code.toLowerCase()}`;
+    safeRaw.docsUrl ||
+    `${DEFAULT_WARNING_DOCS_BASE_URL}#${code.toLowerCase().replace(/[^a-z0-9_-]/g, "")}`;
 
   return {
     code,
@@ -150,7 +157,9 @@ export const WarningList: React.FC<WarningListProps> = ({
   if (!warnings || warnings.length === 0) return null;
 
   const normalizedWarnings: WarningViewModel[] = warnings.map((w) =>
-    "title" in w && "explanation" in w ? w : mapToWarningViewModel(w),
+    w && typeof w === "object" && "title" in w && "explanation" in w
+      ? w
+      : mapToWarningViewModel(w),
   );
 
   const grouped = groupWarningsBySeverity(normalizedWarnings);

@@ -185,4 +185,25 @@ describe("ClearSignModal: Raw Tab & Copy Behavior", () => {
     const results = await axe(container);
     expect(results).toHaveNoViolations();
   });
+
+  it("does not crash when preview.raw is missing and Raw tab is selected", () => {
+    const partialPreview = {
+      ...samplePreview,
+      raw: undefined,
+    } as unknown as ClearSignPreview;
+
+    render(
+      <ClearSignModal
+        preview={partialPreview}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("Show Raw XDR")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Raw" }));
+    expect(
+      screen.getByRole("heading", { name: "Decoded Transaction (JSON)" }),
+    ).toBeInTheDocument();
+  });
 });

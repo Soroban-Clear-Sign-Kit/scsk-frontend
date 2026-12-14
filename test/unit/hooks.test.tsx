@@ -86,6 +86,69 @@ describe("useClearSign", () => {
     expect(result.current.open).toBe(false);
     expect(result.current.loading).toBe(false);
     expect(result.current.preview).toBeNull();
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect(result.current.error?.message).toBe("boom");
+  });
+
+  it("forwards policy, knownSpenders, options and invokes onSimulationComplete", async () => {
+    const mockPreview = { risk: "ok" };
+    vi.mocked(core.buildPreview).mockResolvedValue(mockPreview as never);
+    const onSimulationComplete = vi.fn();
+
+    const { result } = renderHook(() =>
+      useClearSign({
+        rpcUrl: "https://soroban-testnet.stellar.org",
+        networkPassphrase: "Test SDF Network ; September 2015",
+        policy: true,
+        knownSpenders: ["GSPENDER"],
+        options: { rpcTimeoutMs: 5000 },
+        onSimulationComplete,
+      }),
+    );
+
+    act(() => {
+      result.current.requestApproval("xdr");
+    });
+
+    await waitFor(() => {
+      expect(result.current.preview).toEqual(mockPreview);
+    });
+
+    expect(core.buildPreview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        xdr: "xdr",
+        policy: true,
+        knownSpenders: ["GSPENDER"],
+        options: { rpcTimeoutMs: 5000 },
+      }),
+    );
+    expect(onSimulationComplete).toHaveBeenCalledWith(mockPreview);
+  });
+
+  it("resets preview, error, and open state via reset()", async () => {
+    vi.mocked(core.buildPreview).mockResolvedValue({ risk: "ok" } as never);
+    const { result } = renderHook(() =>
+      useClearSign({ rpcUrl: "http://localhost", networkPassphrase: "test" }),
+    );
+
+    let approved: boolean | undefined;
+    act(() => {
+      result.current.requestApproval("xdr").then((res) => {
+        approved = res;
+      });
+    });
+
+    await waitFor(() => expect(result.current.open).toBe(true));
+
+    act(() => {
+      result.current.reset();
+    });
+
+    await waitFor(() => expect(approved).toBe(false));
+    expect(result.current.open).toBe(false);
+    expect(result.current.preview).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(result.current.signedXdr).toBeNull();
   });
 
   it("rejects a pending request when a newer one supersedes it", async () => {

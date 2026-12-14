@@ -12,12 +12,19 @@ export interface RequestApprovalOptions {
   intent?: Parameters<typeof buildPreview>[0]["intent"];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   specs?: Record<string, any>;
+  policy?: Parameters<typeof buildPreview>[0]["policy"];
+  knownSpenders?: Parameters<typeof buildPreview>[0]["knownSpenders"];
+  options?: Parameters<typeof buildPreview>[0]["options"];
 }
 
 export interface UseClearSignOptions {
   rpcUrl: string;
   networkPassphrase: string;
   adapter?: SignerAdapter;
+  policy?: Parameters<typeof buildPreview>[0]["policy"];
+  knownSpenders?: Parameters<typeof buildPreview>[0]["knownSpenders"];
+  options?: Parameters<typeof buildPreview>[0]["options"];
+  onSimulationComplete?: (preview: ClearSignPreview) => void;
 }
 
 export interface UseClearSignResult {
@@ -37,6 +44,7 @@ export interface UseClearSignResult {
   ) => Promise<string>;
   onApprove: (acknowledgedWarnings?: WarningViewModel[]) => void;
   onReject: () => void;
+  reset: () => void;
 }
 
 export function useClearSign(opts: UseClearSignOptions): UseClearSignResult {
@@ -56,6 +64,10 @@ export function useClearSign(opts: UseClearSignOptions): UseClearSignResult {
   const isSigningRef = useRef(false);
   const isSigningModeRef = useRef(false);
   const adapterRef = useRef<SignerAdapter | undefined>(opts.adapter);
+  const onSimulationCompleteRef = useRef(opts.onSimulationComplete);
+  const policyRef = useRef(opts.policy);
+  const knownSpendersRef = useRef(opts.knownSpenders);
+  const buildOptionsRef = useRef(opts.options);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -65,6 +77,16 @@ export function useClearSign(opts: UseClearSignOptions): UseClearSignResult {
   useEffect(() => {
     adapterRef.current = opts.adapter;
   }, [opts.adapter]);
+
+  useEffect(() => {
+    onSimulationCompleteRef.current = opts.onSimulationComplete;
+  }, [opts.onSimulationComplete]);
+
+  useEffect(() => {
+    policyRef.current = opts.policy;
+    knownSpendersRef.current = opts.knownSpenders;
+    buildOptionsRef.current = opts.options;
+  }, [opts.policy, opts.knownSpenders, opts.options]);
 
   // If the component unmounts mid-request, fail closed without hanging callers
   useEffect(
@@ -155,10 +177,25 @@ export function useClearSign(opts: UseClearSignOptions): UseClearSignResult {
         if (requestOpts?.specs !== undefined) {
           buildInput.specs = requestOpts.specs;
         }
+        const effectivePolicy = requestOpts?.policy ?? policyRef.current;
+        if (effectivePolicy !== undefined) {
+          buildInput.policy = effectivePolicy;
+        }
+        const effectiveKnownSpenders =
+          requestOpts?.knownSpenders ?? knownSpendersRef.current;
+        if (effectiveKnownSpenders !== undefined) {
+          buildInput.knownSpenders = effectiveKnownSpenders;
+        }
+        const effectiveOptions =
+          requestOpts?.options ?? buildOptionsRef.current;
+        if (effectiveOptions !== undefined) {
+          buildInput.options = effectiveOptions;
+        }
 
         const res = await buildPreview(buildInput);
         if (requestId !== requestIdRef.current) return decision;
         setPreview(res);
+        onSimulationCompleteRef.current?.(res);
 
         const isBlocked =
           res.risk === "blocked" ||
@@ -181,13 +218,14 @@ export function useClearSign(opts: UseClearSignOptions): UseClearSignResult {
           setPreview(null);
           setOpen(false);
           if (isSigningModeRef.current) {
-            settleReject(
-              new WalletSigningError(
-                "Failed to build transaction preview",
-                err,
-              ),
+            const signingError = new WalletSigningError(
+              "Failed to build transaction preview",
+              err,
             );
+            setError(signingError);
+            settleReject(signingError);
           } else {
+            setError(err instanceof Error ? err : new Error(String(err)));
             settleResolve(false);
           }
           resolverRef.current = null;
@@ -359,6 +397,29 @@ export function useClearSign(opts: UseClearSignOptions): UseClearSignResult {
     [initiateApproval],
   );
 
+  const reset = useCallback(() => {
+    requestIdRef.current++;
+    if (isSigningModeRef.current) {
+      if (rejecterRef.current) {
+        rejecterRef.current(
+          new ClearSignRejectedError("ClearSign state was reset"),
+        );
+      }
+    } else if (resolverRef.current) {
+      resolverRef.current(false);
+    }
+    resolverRef.current = null;
+    rejecterRef.current = null;
+    currentXdrRef.current = null;
+    isSigningRef.current = false;
+    setOpen(false);
+    setPreview(null);
+    setLoading(false);
+    setIsSigning(false);
+    setSignedXdr(null);
+    setError(null);
+  }, []);
+
   return {
     open,
     preview,
@@ -370,5 +431,6 @@ export function useClearSign(opts: UseClearSignOptions): UseClearSignResult {
     signTransaction,
     onApprove,
     onReject,
+    reset,
   };
 }

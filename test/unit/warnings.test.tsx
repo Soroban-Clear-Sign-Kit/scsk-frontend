@@ -374,7 +374,7 @@ describe("Warning System and Signing Gating", () => {
       expect(vm.explanation).toBe("Key is not in contract spec");
       expect(vm.severity).toBe("review"); // default fallback
       expect(vm.docsUrl).toBe(
-        "https://docs.clearsign.io/warnings/unexpected_storage_key",
+        "https://github.com/Soroban-Clear-Sign-Kit/scsk-frontend/blob/main/docs/WARNINGS.md#unexpected_storage_key",
       );
     });
 

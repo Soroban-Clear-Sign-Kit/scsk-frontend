@@ -27,6 +27,17 @@ export interface StateDiffViewerProps {
   title?: string | undefined;
 }
 
+function safeSerialize(value: unknown): string {
+  try {
+    const serialized = JSON.stringify(value, (_key, val) =>
+      typeof val === "bigint" ? val.toString() : val,
+    );
+    return serialized === undefined ? String(value) : serialized;
+  } catch {
+    return "[Unserializable]";
+  }
+}
+
 export const StateDiffViewer: React.FC<StateDiffViewerProps> = ({
   entries,
   pageSize: initialPageSize = 10,
@@ -108,7 +119,8 @@ export const StateDiffViewer: React.FC<StateDiffViewerProps> = ({
                   }
                 >
                   <span aria-hidden="true">{isNegative ? "" : "+"}</span>
-                  {entry.formatted || entry.delta} {entry.symbol || "tokens"}
+                  {entry.formatted || entry.delta}{" "}
+                  {entry.symbol || m.defaultTokenSymbol}
                 </span>
               </div>
             );
@@ -147,14 +159,18 @@ export const StateDiffViewer: React.FC<StateDiffViewerProps> = ({
                 <div className={styles.stateDiffValues}>
                   {entry.before !== undefined && (
                     <div className={styles.stateDiffBefore}>
-                      <span className={styles.stateDiffLabel}>Before:</span>{" "}
-                      <code>{JSON.stringify(entry.before)}</code>
+                      <span className={styles.stateDiffLabel}>
+                        {m.diffBeforeLabel}
+                      </span>{" "}
+                      <code>{safeSerialize(entry.before)}</code>
                     </div>
                   )}
                   {entry.after !== undefined && (
                     <div className={styles.stateDiffAfter}>
-                      <span className={styles.stateDiffLabel}>After:</span>{" "}
-                      <code>{JSON.stringify(entry.after)}</code>
+                      <span className={styles.stateDiffLabel}>
+                        {m.diffAfterLabel}
+                      </span>{" "}
+                      <code>{safeSerialize(entry.after)}</code>
                     </div>
                   )}
                 </div>
