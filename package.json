@@ -59,6 +59,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:testnet": "vitest run --config vitest.testnet.config.ts",
     "test:e2e": "playwright test",
     "test:tarball": "node scripts/test-packed-tarball.mjs",
     "check:package": "publint && attw --pack . --exclude-entrypoints ./styles.css ./package.json",
