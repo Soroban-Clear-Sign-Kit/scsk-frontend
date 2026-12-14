@@ -7,6 +7,25 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const backendDir = path.resolve(rootDir, "../SCSK-Backend");
 
+function runPnpmInstall(cwd, extraArgs = []) {
+  const args = ["install", ...extraArgs].join(" ");
+  try {
+    execSync(`pnpm ${args}`, { cwd, stdio: "inherit" });
+  } catch (err) {
+    if (process.platform === "win32") {
+      console.warn(
+        "\n[setup] Standard pnpm symlink install failed on Windows (likely missing symlink permissions). Retrying with --config.node-linker=hoisted...",
+      );
+      execSync(`pnpm ${args} --config.node-linker=hoisted`, {
+        cwd,
+        stdio: "inherit",
+      });
+      return;
+    }
+    throw err;
+  }
+}
+
 console.log("=== Soroban Clear-Sign Kit (SCSK) Quick Setup ===");
 
 // 1. Ensure SCSK-Backend exists
@@ -24,15 +43,12 @@ if (!fs.existsSync(backendDir)) {
 
 // 2. Build SCSK-Backend core
 console.log("Building SCSK-Backend core engine...");
-execSync("pnpm install --frozen-lockfile", {
-  cwd: backendDir,
-  stdio: "inherit",
-});
+runPnpmInstall(backendDir);
 execSync("pnpm run build", { cwd: backendDir, stdio: "inherit" });
 
 // 3. Install and build Frontend
 console.log("Installing and building SCSK-Frontend...");
-execSync("pnpm install --frozen-lockfile", { cwd: rootDir, stdio: "inherit" });
+runPnpmInstall(rootDir, ["--frozen-lockfile"]);
 execSync("pnpm run build", { cwd: rootDir, stdio: "inherit" });
 
 console.log("\nSetup complete! You can now run:");

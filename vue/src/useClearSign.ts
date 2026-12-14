@@ -10,7 +10,7 @@ export interface UseClearSignOptions {
 }
 
 export interface RequestApprovalOptions {
-  intent?: any;
+  intent?: Parameters<typeof buildPreview>[0]['intent'];
   specs?: Record<string, Buffer | Uint8Array>;
   signerAddress?: string;
 }
@@ -22,6 +22,8 @@ export interface UseClearSignReturn {
   requestApproval: (xdr: string, reqOptions?: RequestApprovalOptions) => Promise<boolean>;
   handleApprove: () => void;
   handleReject: () => void;
+  onApprove: () => void;
+  onReject: () => void;
 }
 
 export function useClearSign(options: UseClearSignOptions): UseClearSignReturn {
@@ -33,6 +35,11 @@ export function useClearSign(options: UseClearSignOptions): UseClearSignReturn {
   const resolvePromise = ref<((value: boolean) => void) | null>(null);
 
   const requestApproval = async (xdr: string, reqOptions?: RequestApprovalOptions): Promise<boolean> => {
+    if (resolvePromise.value) {
+      resolvePromise.value(false);
+      resolvePromise.value = null;
+    }
+
     loading.value = true;
     open.value = true;
     preview.value = null;
@@ -48,22 +55,26 @@ export function useClearSign(options: UseClearSignOptions): UseClearSignReturn {
         options: {
           ...(options.minAuthValidityLedgers !== undefined && { minAuthValidityLedgers: options.minAuthValidityLedgers }),
           ...(options.feeWarningMultiplier !== undefined && { feeWarningMultiplier: options.feeWarningMultiplier }),
-          ...(options.rpcTimeoutMs !== undefined && { rpcTimeoutMs: options.rpcTimeoutMs })
-        }
+          ...(options.rpcTimeoutMs !== undefined && { rpcTimeoutMs: options.rpcTimeoutMs }),
+        },
       });
       preview.value = p;
-    } catch (e) {
+    } catch {
       preview.value = {
         version: 1,
         risk: 'blocked',
         warnings: [{ code: 'INTERNAL_ERROR', message: 'Failed to build preview', severity: 'blocked' }],
-        network: { passphrase: options.networkPassphrase, verified: false },
+        network: {
+          passphrase: options.networkPassphrase,
+          rpcMatches: false,
+          signatureBound: false,
+        },
         envelope: { source: '', sequence: '', fee: '', operations: [] },
         auth: [],
         simulation: { status: 'skipped' },
         effects: [],
         summary: [],
-        raw: { xdr }
+        raw: { xdr },
       };
     } finally {
       loading.value = false;
@@ -75,12 +86,24 @@ export function useClearSign(options: UseClearSignOptions): UseClearSignReturn {
   };
 
   const handleApprove = () => {
-    if (resolvePromise.value) resolvePromise.value(true);
+    const current = preview.value;
+    if (!current) return;
+    const isBlocked =
+      current.risk === 'blocked' ||
+      (current.warnings || []).some((w) => w.severity === 'blocked');
+    const approved = !isBlocked && (current.risk === 'ok' || current.risk === 'review');
+    if (resolvePromise.value) {
+      resolvePromise.value(approved);
+      resolvePromise.value = null;
+    }
     open.value = false;
   };
 
   const handleReject = () => {
-    if (resolvePromise.value) resolvePromise.value(false);
+    if (resolvePromise.value) {
+      resolvePromise.value(false);
+      resolvePromise.value = null;
+    }
     open.value = false;
   };
 
@@ -90,6 +113,8 @@ export function useClearSign(options: UseClearSignOptions): UseClearSignReturn {
     loading: readonly(loading),
     requestApproval,
     handleApprove,
-    handleReject
+    handleReject,
+    onApprove: handleApprove,
+    onReject: handleReject,
   };
 }

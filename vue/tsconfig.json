@@ -12,8 +12,7 @@
     "esModuleInterop": true,
     "isolatedModules": true,
     "outDir": "dist",
-    "jsx": "react-jsx",
-    "types": ["node", "react", "react-dom"]
+    "types": ["node"]
   },
   "include": ["src/**/*", "test/**/*"]
 }

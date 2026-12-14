@@ -222,66 +222,89 @@ console.log('Successfully rendered modal from installed tarball! HTML output len
 `;
 fs.writeFileSync(path.join(testDir, "src", "render-check.mjs"), renderCheckMjs);
 
-console.log("=== 4. Installing packed dependencies in clean Vite app ===");
-execSync("pnpm install --no-frozen-lockfile --ignore-scripts", {
-  cwd: testDir,
-  stdio: "inherit",
-});
+try {
+  console.log("=== 4. Installing packed dependencies in clean Vite app ===");
+  try {
+    execSync("pnpm install --no-frozen-lockfile --ignore-scripts", {
+      cwd: testDir,
+      stdio: "inherit",
+    });
+  } catch (err) {
+    if (process.platform === "win32") {
+      console.warn(
+        "\n[test:tarball] pnpm symlink install failed on Windows; retrying with --config.node-linker=hoisted...",
+      );
+      execSync(
+        "pnpm install --no-frozen-lockfile --ignore-scripts --config.node-linker=hoisted",
+        {
+          cwd: testDir,
+          stdio: "inherit",
+        },
+      );
+    } else {
+      throw err;
+    }
+  }
 
-console.log("=== 4b. Rendering modal from installed tarball ===");
-execSync("node src/render-check.mjs", {
-  cwd: testDir,
-  stdio: "inherit",
-});
+  console.log("=== 4b. Rendering modal from installed tarball ===");
+  execSync("node src/render-check.mjs", {
+    cwd: testDir,
+    stdio: "inherit",
+  });
 
-console.log("=== 5. Building clean Vite application with Vite ===");
-execSync("npx vite build", {
-  cwd: testDir,
-  stdio: "inherit",
-});
+  console.log("=== 5. Building clean Vite application with Vite ===");
+  execSync("npx vite build", {
+    cwd: testDir,
+    stdio: "inherit",
+  });
 
-console.log("=== 6. Verifying compiled bundle and modal styles ===");
-const distDir = path.join(testDir, "dist");
-if (!fs.existsSync(distDir)) {
-  throw new Error("Vite dist directory was not generated!");
+  console.log("=== 6. Verifying compiled bundle and modal styles ===");
+  const distDir = path.join(testDir, "dist");
+  if (!fs.existsSync(distDir)) {
+    throw new Error("Vite dist directory was not generated!");
+  }
+
+  const distAssets = fs.readdirSync(path.join(distDir, "assets"));
+  console.log("Vite output assets:", distAssets);
+
+  const cssFile = distAssets.find((f) => f.endsWith(".css"));
+  const jsFile = distAssets.find((f) => f.endsWith(".js"));
+
+  if (!cssFile || !jsFile) {
+    throw new Error("Missing CSS or JS output assets in clean Vite build");
+  }
+
+  const cssContent = fs.readFileSync(
+    path.join(distDir, "assets", cssFile),
+    "utf-8",
+  );
+  const jsContent = fs.readFileSync(
+    path.join(distDir, "assets", jsFile),
+    "utf-8",
+  );
+
+  console.log(
+    `Vite bundle JS size: ${(jsContent.length / 1024).toFixed(2)} KB`,
+  );
+  console.log(
+    `Vite bundle CSS size: ${(cssContent.length / 1024).toFixed(2)} KB`,
+  );
+
+  // Ensure ClearSign dialog and modal styles are bundled
+  if (
+    !cssContent.includes("--clearsign-") &&
+    !cssContent.includes("dialog") &&
+    !cssContent.includes("clearsign")
+  ) {
+    throw new Error("Expected ClearSign styles to be bundled in Vite output");
+  }
+
+  console.log(
+    "\n✅ SUCCESS: Packed tarball successfully installed into clean Vite app, compiled, and verified!",
+  );
+} finally {
+  console.log("=== 7. Cleaning up temporary workspace ===");
+  if (fs.existsSync(testDir)) {
+    fs.rmSync(testDir, { recursive: true, force: true });
+  }
 }
-
-const distAssets = fs.readdirSync(path.join(distDir, "assets"));
-console.log("Vite output assets:", distAssets);
-
-const cssFile = distAssets.find((f) => f.endsWith(".css"));
-const jsFile = distAssets.find((f) => f.endsWith(".js"));
-
-if (!cssFile || !jsFile) {
-  throw new Error("Missing CSS or JS output assets in clean Vite build");
-}
-
-const cssContent = fs.readFileSync(
-  path.join(distDir, "assets", cssFile),
-  "utf-8",
-);
-const jsContent = fs.readFileSync(
-  path.join(distDir, "assets", jsFile),
-  "utf-8",
-);
-
-console.log(`Vite bundle JS size: ${(jsContent.length / 1024).toFixed(2)} KB`);
-console.log(
-  `Vite bundle CSS size: ${(cssContent.length / 1024).toFixed(2)} KB`,
-);
-
-// Ensure ClearSign dialog and modal styles are bundled
-if (
-  !cssContent.includes("--clearsign-") &&
-  !cssContent.includes("dialog") &&
-  !cssContent.includes("clearsign")
-) {
-  throw new Error("Expected ClearSign styles to be bundled in Vite output");
-}
-
-console.log("=== 7. Cleaning up temporary workspace ===");
-fs.rmSync(testDir, { recursive: true, force: true });
-
-console.log(
-  "\n✅ SUCCESS: Packed tarball successfully installed into clean Vite app, compiled, and verified!",
-);
