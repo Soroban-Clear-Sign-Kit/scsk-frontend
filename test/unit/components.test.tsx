@@ -87,6 +87,55 @@ describe("ClearSignModal", () => {
     expect(screen.getByText("Unknown risk")).toBeInTheDocument();
   });
 
+  it("renders footprint operations and optional explorer link on contract invocation", () => {
+    const footprintPreview: ClearSignPreview = {
+      ...basePreview,
+      invocation: {
+        specSource: "sac-builtin",
+        contractId: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        functionName: "transfer",
+        args: [],
+      },
+      footprintOperations: [
+        {
+          type: "extendFootprintTtl",
+          extendTo: 100000,
+          readOnlyKeys: ["key1", "key2"],
+        },
+        {
+          type: "restoreFootprint",
+          readWriteKeys: ["key3"],
+        },
+      ],
+    };
+
+    render(
+      <ClearSignModal
+        preview={footprintPreview}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        getExplorerUrl={(id) =>
+          `https://stellar.expert/explorer/testnet/contract/${id}`
+        }
+      />,
+    );
+
+    expect(screen.getByText("Ledger Footprint Operations")).toBeInTheDocument();
+    expect(screen.getByText("extendFootprintTtl")).toBeInTheDocument();
+    expect(
+      screen.getByText(/extendTo: 100000, entries: 2/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("restoreFootprint")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: /View CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC on block explorer/i,
+      }),
+    ).toHaveAttribute(
+      "href",
+      "https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    );
+  });
+
   it("triggers reject on Escape key", () => {
     const onReject = vi.fn();
     render(

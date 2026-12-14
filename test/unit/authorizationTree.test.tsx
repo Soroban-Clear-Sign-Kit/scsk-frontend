@@ -273,8 +273,10 @@ describe("AuthorizationTree Component", () => {
       render(<AuthorizationTree nodes={largeTree} defaultExpandedDepth={2} />);
       const renderDuration = performance.now() - startTime;
 
-      // Performance check: should render smoothly in under 500ms in jsdom
-      expect(renderDuration).toBeLessThan(500);
+      // Deterministic lazy-rendering bound: out of 500 nodes, deep leaves (> level 2) stay unmounted
+      expect(screen.getAllByRole("treeitem").length).toBeLessThan(150);
+      // Generous ceiling safe under v8 coverage + parallel workers
+      expect(renderDuration).toBeLessThan(5000);
 
       // Root is rendered
       expect(document.getElementById("perf-root")).toBeInTheDocument();
@@ -481,6 +483,47 @@ describe("AuthorizationTree Component", () => {
         <AuthorizationTree nodes={deepNode} defaultExpandedDepth={2} />,
       );
       expect(container.firstChild).toMatchSnapshot();
+    });
+
+    it("renders Stellar Expert explorer links and credentials metadata when provided", () => {
+      const nodes: AuthTreeNode[] = [
+        {
+          id: "node-explorer",
+          kind: "contract-fn",
+          contract: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          functionName: "transfer",
+          credentials: {
+            type: "address",
+            address: "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+            nonce: "42",
+            signatureExpirationLedger: 7000000,
+            signed: true,
+          },
+        },
+      ];
+
+      render(
+        <AuthorizationTree
+          nodes={nodes}
+          networkPassphrase="Test SDF Network ; September 2015"
+          getExplorerUrl={(id) =>
+            `https://stellar.expert/explorer/testnet/contract/${id}`
+          }
+        />,
+      );
+
+      const link = screen.getByRole("link", {
+        name: /View CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC on block explorer/i,
+      });
+      expect(link).toHaveAttribute(
+        "href",
+        "https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      );
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+
+      expect(screen.getByText(/Signer:\s*GCFI\.\.\.YOJR/)).toBeInTheDocument();
+      expect(screen.getByText(/Expires ledger:\s*7000000/)).toBeInTheDocument();
     });
   });
 });

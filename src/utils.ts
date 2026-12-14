@@ -37,3 +37,24 @@ export function orderWarnings<T extends { severity: "review" | "blocked" }>(
     ...warnings.filter((w) => w.severity !== "blocked"),
   ];
 }
+
+/**
+ * Builds a Stellar Expert explorer URL for a Soroban contract (`C...`) or Stellar account (`G...`).
+ * Automatically maps Testnet vs Public network passphrases. Returns null for unrecognized IDs.
+ */
+export function stellarExpertUrl(
+  id: string,
+  networkPassphrase?: string,
+): string | null {
+  if (!id || id.length < 12) return null;
+  const isTestnet =
+    !networkPassphrase || networkPassphrase.toLowerCase().includes("test");
+  const network = isTestnet ? "testnet" : "public";
+  if (id.startsWith("C")) {
+    return `https://stellar.expert/explorer/${network}/contract/${encodeURIComponent(id)}`;
+  }
+  if (id.startsWith("G")) {
+    return `https://stellar.expert/explorer/${network}/account/${encodeURIComponent(id)}`;
+  }
+  return null;
+}

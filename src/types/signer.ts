@@ -3,6 +3,8 @@
  */
 export interface SignTransactionOptions {
   networkPassphrase: string;
+  address?: string | undefined;
+  accountToSign?: string | undefined;
   [key: string]: unknown;
 }
 
@@ -37,15 +39,24 @@ export class ClearSignRejectedError extends Error {
   }
 }
 
+export type WalletSigningErrorCode =
+  "USER_REJECTED" | "NOT_INSTALLED" | "SIGNING_FAILED";
+
 /**
  * Error thrown when the wallet extension or adapter fails to sign
  */
 export class WalletSigningError extends Error {
   public readonly cause?: unknown;
+  public readonly code: WalletSigningErrorCode;
 
-  constructor(message = "Wallet failed to sign transaction", cause?: unknown) {
+  constructor(
+    message = "Wallet failed to sign transaction",
+    cause?: unknown,
+    code: WalletSigningErrorCode = "SIGNING_FAILED",
+  ) {
     super(message);
     this.name = "WalletSigningError";
     this.cause = cause;
+    this.code = code;
   }
 }

@@ -34,16 +34,21 @@ export interface FreighterAdapterOptions {
   api?: FreighterApi;
 }
 
+function isUserRejectionMessage(msg: string): boolean {
+  return /reject|declin|cancel|denied/i.test(msg);
+}
+
 async function resolveFreighterApi(
   options?: FreighterAdapterOptions,
 ): Promise<FreighterApi> {
   const custom = options?.freighter ?? options?.api;
   if (custom) return custom;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  if (typeof window !== "undefined" && (window as any).freighter) {
+  if (typeof window !== "undefined") {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (window as any).freighter as FreighterApi;
+    const win = window as any;
+    if (win.freighter) return win.freighter as FreighterApi;
+    if (win.freighterApi) return win.freighterApi as FreighterApi;
   }
 
   try {
@@ -53,6 +58,7 @@ async function resolveFreighterApi(
     throw new WalletSigningError(
       "Freighter API not detected. Please install the Freighter browser extension or add '@stellar/freighter-api' to your dependencies.",
       err,
+      "NOT_INSTALLED",
     );
   }
 }
@@ -86,9 +92,11 @@ export function freighterAdapter(
         if (err instanceof WalletSigningError) {
           throw err;
         }
+        const message = err instanceof Error ? err.message : String(err);
         throw new WalletSigningError(
-          `Freighter getAddress failed: ${err instanceof Error ? err.message : String(err)}`,
+          `Freighter getAddress failed: ${message}`,
           err,
+          isUserRejectionMessage(message) ? "USER_REJECTED" : "SIGNING_FAILED",
         );
       }
     },
@@ -99,9 +107,20 @@ export function freighterAdapter(
     ): Promise<string> {
       try {
         const api = await resolveFreighterApi(options);
-        const res = await api.signTransaction(xdr, {
+        const signOpts: {
+          networkPassphrase?: string;
+          address?: string;
+          accountToSign?: string;
+        } = {
           networkPassphrase: opts.networkPassphrase,
-        });
+        };
+        if (opts.address) {
+          signOpts.address = opts.address;
+        }
+        if (opts.accountToSign) {
+          signOpts.accountToSign = opts.accountToSign;
+        }
+        const res = await api.signTransaction(xdr, signOpts);
         if (typeof res === "string") {
           return res;
         }
@@ -123,9 +142,11 @@ export function freighterAdapter(
         if (err instanceof WalletSigningError) {
           throw err;
         }
+        const message = err instanceof Error ? err.message : String(err);
         throw new WalletSigningError(
-          `Freighter signTransaction failed: ${err instanceof Error ? err.message : String(err)}`,
+          `Freighter signTransaction failed: ${message}`,
           err,
+          isUserRejectionMessage(message) ? "USER_REJECTED" : "SIGNING_FAILED",
         );
       }
     },

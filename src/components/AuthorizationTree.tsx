@@ -21,6 +21,14 @@ export interface AuthTreeArg {
   value: unknown;
 }
 
+export interface AuthTreeCredentials {
+  type: string;
+  address?: string | undefined;
+  nonce?: string | undefined;
+  signatureExpirationLedger?: number | undefined;
+  signed?: boolean | undefined;
+}
+
 export interface AuthTreeNode {
   id?: string | undefined;
   contract?: string | undefined;
@@ -29,6 +37,7 @@ export interface AuthTreeNode {
   children?: AuthTreeNode[] | undefined;
   warnings?: AuthTreeWarning[] | undefined;
   kind?: string | undefined;
+  credentials?: AuthTreeCredentials | undefined;
 }
 
 export interface AuthorizationTreeProps {
@@ -38,6 +47,10 @@ export interface AuthorizationTreeProps {
   onNodeSelect?: ((node: AuthTreeNode) => void) | undefined;
   ariaLabel?: string | undefined;
   messages?: Partial<ClearSignMessages> | undefined;
+  networkPassphrase?: string | undefined;
+  getExplorerUrl?:
+    | ((contractId: string, networkPassphrase?: string) => string | null)
+    | undefined;
 }
 
 interface FlatVisibleNode {
@@ -75,6 +88,8 @@ export const AuthorizationTree: React.FC<AuthorizationTreeProps> = ({
   onNodeSelect,
   ariaLabel,
   messages,
+  networkPassphrase,
+  getExplorerUrl,
 }) => {
   const m = useClearSignMessages(messages);
   const effectiveAriaLabel = ariaLabel || m.authTreeAriaLabel;
@@ -420,6 +435,22 @@ export const AuthorizationTree: React.FC<AuthorizationTreeProps> = ({
                   {isContractRevealed ? m.hide : m.reveal}
                 </button>
               )}
+              {getExplorerUrl &&
+                (() => {
+                  const href = getExplorerUrl(item.contract, networkPassphrase);
+                  return href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.explorerLink}
+                      aria-label={m.explorerLinkAriaLabel(item.contract)}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      ↗
+                    </a>
+                  ) : null;
+                })()}
             </span>
           )}
 
@@ -449,6 +480,22 @@ export const AuthorizationTree: React.FC<AuthorizationTreeProps> = ({
             </span>
           )}
         </div>
+
+        {/* Authorization Credentials metadata when present */}
+        {item.credentials?.address && (
+          <div className={styles.authTreeCredentials}>
+            <span>
+              {m.authSignerLabel} {shortenAddress(item.credentials.address)}
+            </span>
+            {item.credentials.signatureExpirationLedger !== undefined && (
+              <span>
+                {" · "}
+                {m.authExpirationLabel}{" "}
+                {item.credentials.signatureExpirationLedger}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Decoded Arguments with inline full-value reveal */}
         {item.args && item.args.length > 0 && renderArgs(item.args, id)}
@@ -517,6 +564,16 @@ export function convertCoreAuthToTree(
 
   return authEntries.map((entry, i) => {
     const root = entry.root || entry;
-    return mapNode(root, `auth-${i}`);
+    const mapped = mapNode(root, `auth-${i}`);
+    if (entry?.credentials && typeof entry.credentials === "object") {
+      mapped.credentials = {
+        type: String(entry.credentials.type || "unknown"),
+        address: entry.credentials.address,
+        nonce: entry.credentials.nonce,
+        signatureExpirationLedger: entry.credentials.signatureExpirationLedger,
+        signed: entry.credentials.signed,
+      };
+    }
+    return mapped;
   });
 }

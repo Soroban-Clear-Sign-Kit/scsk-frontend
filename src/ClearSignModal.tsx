@@ -43,6 +43,11 @@ export interface ClearSignModalProps {
   errorMessage?: string | undefined;
   useAuthorizationTree?: boolean | undefined;
   authTree?: AuthTreeNode[] | undefined;
+  defaultExpandedDepth?: number | undefined;
+  onNodeSelect?: ((node: AuthTreeNode) => void) | undefined;
+  getExplorerUrl?:
+    | ((contractId: string, networkPassphrase?: string) => string | null)
+    | undefined;
   messages?: Partial<ClearSignMessages> | undefined;
   theme?: "light" | "dark" | "auto" | undefined;
   stateDiffs?: readonly StateDiffItem[] | undefined;
@@ -131,6 +136,9 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
   errorMessage,
   useAuthorizationTree = false,
   authTree,
+  defaultExpandedDepth,
+  onNodeSelect,
+  getExplorerUrl,
   messages,
   theme,
   stateDiffs,
@@ -521,6 +529,26 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
                       copyAddressAriaLabel: m.copyContractAriaLabel,
                     }}
                   />
+                  {getExplorerUrl &&
+                    (() => {
+                      const href = getExplorerUrl(
+                        preview.invocation.contractId,
+                        preview.network?.passphrase,
+                      );
+                      return href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.explorerLink}
+                          aria-label={m.explorerLinkAriaLabel(
+                            preview.invocation.contractId,
+                          )}
+                        >
+                          ↗
+                        </a>
+                      ) : null;
+                    })()}
                 </div>
                 <div>
                   {m.functionLabel} {preview.invocation.functionName}
@@ -542,6 +570,25 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
               </div>
             )}
 
+            {preview.footprintOperations &&
+              preview.footprintOperations.length > 0 && (
+                <div className={styles.section}>
+                  <h3 className={styles.sectionTitle}>
+                    {m.footprintSectionTitle}
+                  </h3>
+                  <ul>
+                    {preview.footprintOperations.map((op, i) => (
+                      <li key={i}>
+                        <strong>{op.type}</strong>
+                        {op.type === "extendFootprintTtl"
+                          ? ` (extendTo: ${op.extendTo}, entries: ${op.readOnlyKeys.length})`
+                          : ` (entries: ${op.readWriteKeys.length})`}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
             {preview.auth && preview.auth.length > 0 && (
               <div className={styles.section}>
                 <h3 className={styles.sectionTitle}>
@@ -553,6 +600,10 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
                       authTree ||
                       convertCoreAuthToTree(preview.auth, preview.warnings)
                     }
+                    defaultExpandedDepth={defaultExpandedDepth}
+                    onNodeSelect={onNodeSelect}
+                    networkPassphrase={preview.network?.passphrase}
+                    getExplorerUrl={getExplorerUrl}
                     messages={messages}
                   />
                 ) : (
@@ -590,6 +641,27 @@ export const ClearSignModal: React.FC<ClearSignModalProps> = ({
                 {preview.envelope?.fee && (
                   <div>
                     {m.declaredFeeLabel} {preview.envelope.fee}
+                  </div>
+                )}
+                {preview.envelope?.feeBump && (
+                  <>
+                    <div>
+                      {m.feeBumpSponsorLabel}{" "}
+                      <AddressHashView
+                        value={preview.envelope.feeBump.feeSource}
+                        kind="address"
+                        messages={messages}
+                      />
+                    </div>
+                    <div>
+                      {m.feeBumpMaxFeeLabel} {preview.envelope.feeBump.fee}
+                    </div>
+                  </>
+                )}
+                {preview.envelope?.memo && (
+                  <div>
+                    {m.memoLabel} ({preview.envelope.memo.type}){" "}
+                    {preview.envelope.memo.value}
                   </div>
                 )}
                 {preview.simulation?.minResourceFee && (

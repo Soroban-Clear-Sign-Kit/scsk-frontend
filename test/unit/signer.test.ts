@@ -399,6 +399,36 @@ describe("freighterAdapter", () => {
     await expect(
       adapter.signTransaction("xdr", { networkPassphrase: "pass" }),
     ).rejects.toThrow("User rejected transaction signing");
+
+    try {
+      await adapter.signTransaction("xdr", { networkPassphrase: "pass" });
+    } catch (err) {
+      expect(err).toBeInstanceOf(WalletSigningError);
+      expect((err as WalletSigningError).code).toBe("USER_REJECTED");
+    }
+  });
+
+  it("forwards address and accountToSign options to Freighter signTransaction", async () => {
+    const mockApi = {
+      getAddress: vi.fn().mockResolvedValue({ address: testAddress }),
+      signTransaction: vi
+        .fn()
+        .mockResolvedValue({ signedTransaction: testSignedXdr }),
+    };
+
+    const adapter = freighterAdapter({ api: mockApi });
+    const signed = await adapter.signTransaction("input-xdr", {
+      networkPassphrase: "Test SDF Network ; September 2015",
+      address: testAddress,
+      accountToSign: testAddress,
+    });
+
+    expect(signed).toBe(testSignedXdr);
+    expect(mockApi.signTransaction).toHaveBeenCalledWith("input-xdr", {
+      networkPassphrase: "Test SDF Network ; September 2015",
+      address: testAddress,
+      accountToSign: testAddress,
+    });
   });
 
   it("throws typed WalletSigningError when Freighter is not installed", async () => {

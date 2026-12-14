@@ -369,6 +369,26 @@
   text-decoration: underline;
 }
 
+.explorerLink {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 4px;
+  color: var(--clearsign-primary);
+  text-decoration: none;
+  font-size: var(--clearsign-font-size-sm);
+}
+
+.explorerLink:hover,
+.explorerLink:focus-visible {
+  text-decoration: underline;
+}
+
+.authTreeCredentials {
+  margin: 2px 0 4px 28px;
+  font-size: var(--clearsign-font-size-xs);
+  color: var(--clearsign-text-muted);
+}
+
 .authTreeArgs {
   margin: var(--clearsign-space-xs) 0 6px 28px;
   padding: 6px 10px;

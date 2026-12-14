@@ -49,6 +49,13 @@ export interface ClearSignMessages {
   networkVerified: string;
   networkNotVerified: string;
   declaredFeeLabel: string;
+  feeBumpSponsorLabel: string;
+  feeBumpMaxFeeLabel: string;
+  memoLabel: string;
+  footprintSectionTitle: string;
+  explorerLinkAriaLabel: (id: string) => string;
+  authSignerLabel: string;
+  authExpirationLabel: string;
   simulatedResourceFeeLabel: string;
   simulationStatusLabel: string;
   simulationErrorLabel: string;
@@ -169,6 +176,14 @@ export const DEFAULT_MESSAGES: ClearSignMessages = {
   networkVerified: "Network verified against the RPC",
   networkNotVerified: "Network not verified",
   declaredFeeLabel: "Declared Fee:",
+  feeBumpSponsorLabel: "Fee-Bump Sponsor:",
+  feeBumpMaxFeeLabel: "Fee-Bump Max Fee:",
+  memoLabel: "Memo:",
+  footprintSectionTitle: "Ledger Footprint Operations",
+  explorerLinkAriaLabel: (id: string) =>
+    `View ${id} on block explorer (opens in new tab)`,
+  authSignerLabel: "Signer:",
+  authExpirationLabel: "Expires ledger:",
   simulatedResourceFeeLabel: "Simulated Resource Fee:",
   simulationStatusLabel: "Simulation:",
   simulationErrorLabel: "Simulation error:",

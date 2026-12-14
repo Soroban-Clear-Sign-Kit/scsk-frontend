@@ -298,7 +298,7 @@ describe("Real Soroban/Stellar Integration (@stellar/stellar-sdk + @clearsign/co
     expect(mockAdapter.signTransaction).not.toHaveBeenCalled();
   });
 
-  it("decodes a real FeeBumpTransaction wrapping a Soroban invocation", async () => {
+  it("decodes a real FeeBumpTransaction wrapping a Soroban invocation and renders fee-bump sponsor, fee, and memo", async () => {
     mockSorobanRpc();
 
     render(<Harness xdr={STELLAR_FIXTURES.feeBumpSacTransferXdr} />);
@@ -308,6 +308,18 @@ describe("Real Soroban/Stellar Integration (@stellar/stellar-sdk + @clearsign/co
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(screen.getByText(/Function:\s*transfer/i)).toBeInTheDocument();
     });
+
+    // Fee-bump sponsor & max fee + memo rendered directly in Details tab
+    expect(screen.getByText(/Fee-Bump Sponsor:/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `${STELLAR_FIXTURES.sponsor.slice(0, 4)}...${STELLAR_FIXTURES.sponsor.slice(-4)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Fee-Bump Max Fee:\s*50000/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Memo:\s*\(text\)\s*Invoice #42/),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "Raw" }));
     expect(

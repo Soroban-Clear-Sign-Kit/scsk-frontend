@@ -17,6 +17,10 @@ export interface StellarWalletsKitAdapterOptions {
   kit: StellarWalletsKitLike;
 }
 
+function isUserRejectionMessage(msg: string): boolean {
+  return /reject|declin|cancel|denied/i.test(msg);
+}
+
 /**
  * Creates a reference SignerAdapter for the Stellar Wallets Kit
  */
@@ -47,9 +51,11 @@ export function stellarWalletsKitAdapter(
         if (err instanceof WalletSigningError) {
           throw err;
         }
+        const message = err instanceof Error ? err.message : String(err);
         throw new WalletSigningError(
-          `Stellar Wallets Kit failed to retrieve address: ${err instanceof Error ? err.message : String(err)}`,
+          `Stellar Wallets Kit failed to retrieve address: ${message}`,
           err,
+          isUserRejectionMessage(message) ? "USER_REJECTED" : "SIGNING_FAILED",
         );
       }
     },
@@ -59,9 +65,13 @@ export function stellarWalletsKitAdapter(
       opts: SignTransactionOptions,
     ): Promise<string> {
       try {
-        const res = await options.kit.signTransaction(xdr, {
+        const signOpts: { networkPassphrase?: string; address?: string } = {
           networkPassphrase: opts.networkPassphrase,
-        });
+        };
+        if (opts.address) {
+          signOpts.address = opts.address;
+        }
+        const res = await options.kit.signTransaction(xdr, signOpts);
         if (typeof res === "string") {
           return res;
         }
@@ -78,9 +88,11 @@ export function stellarWalletsKitAdapter(
         if (err instanceof WalletSigningError) {
           throw err;
         }
+        const message = err instanceof Error ? err.message : String(err);
         throw new WalletSigningError(
-          `Stellar Wallets Kit signing failed: ${err instanceof Error ? err.message : String(err)}`,
+          `Stellar Wallets Kit signing failed: ${message}`,
           err,
+          isUserRejectionMessage(message) ? "USER_REJECTED" : "SIGNING_FAILED",
         );
       }
     },
