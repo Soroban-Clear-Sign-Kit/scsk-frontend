@@ -270,7 +270,7 @@ function App() {
       style={{
         padding: "2rem",
         fontFamily: "sans-serif",
-        maxWidth: "840px",
+        maxWidth: "800px",
         margin: "0 auto",
         minHeight: "100vh",
         backgroundColor: theme === "dark" ? "#0f172a" : "#ffffff",
