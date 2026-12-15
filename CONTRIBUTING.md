@@ -1,46 +1,56 @@
 # Contributing to Soroban Clear-Sign Kit
 
-We welcome contributions! This project is part of the Stellar Wave program and we are excited to have you on board.
+We welcome contributions from the Stellar and Soroban developer community!
 
 ## Setup Commands
 
-To set up the repository locally:
+`@clearsign/react` depends on the sibling `@clearsign/core` engine (`SCSK-Backend`). Use the automated setup script from a clean clone:
 
 ```bash
-pnpm install
+node scripts/setup.mjs
 ```
 
-## Running Tests
+This clones and builds `../SCSK-Backend`, installs workspace dependencies (with an automatic Windows hoisted fallback if symlinks are restricted), and builds `@clearsign/react`.
 
-To run the unit tests and coverage:
+## Running Tests & Verification
 
 ```bash
-pnpm run test
+# Unit, integration, SSR, accessibility, and property/fuzz tests
+pnpm test
+
+# Unit tests with v8 coverage thresholds
 pnpm run test:coverage
-```
 
-To run integration tests (requires testnet secrets in `.env`):
+# Live Soroban Testnet RPC integration suite (requires network access, no funded keys needed)
+pnpm run test:testnet
 
-```bash
-pnpm run test:integration
+# Vue 3 companion package checks
+pnpm --filter @clearsign/vue typecheck
+pnpm --filter @clearsign/vue build
+pnpm --filter @clearsign/vue test
+
+# Packaging, bundle size, and visual checks
+pnpm run lint
+pnpm run format:check
+pnpm run typecheck
+pnpm run check:package
+pnpm run check:size
+pnpm run test:e2e
 ```
 
 ## Commit Convention
 
-Please ensure your commits follow the Conventional Commits specification. We use small, conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
+Please follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `docs:`, `chore:`). Keep commits small and logical.
 
 ## Pull Request Checklist
 
 When submitting a PR, please ensure:
 
-- [ ] Tests added for any new functionality or bug fixes.
-- [ ] Code is lint-clean (`pnpm run lint` passes).
-- [ ] Documentation is updated if API changes were made.
+- [ ] Tests are added for any new functionality or bug fixes.
+- [ ] `pnpm run lint`, `pnpm run format:check`, `pnpm run typecheck`, and `pnpm test` pass.
+- [ ] Documentation is updated if public props, hooks, tokens, or behavior changed.
+- [ ] Screenshots or a short recording are attached for UI changes.
 
-## Requesting Issue Assignment
+## Claiming an Issue
 
-If you want to work on an issue, please leave a comment on the issue asking to be assigned. Wait for a maintainer to assign it to you before starting work to avoid duplicated effort.
-
-## Stellar Wave Program
-
-This project is intended to be applied to the Drips Stellar Wave program. If you see issues labeled as part of the Wave program, they are eligible for wave rewards. Please review the Wave guidelines before contributing to those issues.
+If you want to work on an open issue, leave a comment asking to be assigned and wait for a maintainer to confirm so effort is not duplicated.

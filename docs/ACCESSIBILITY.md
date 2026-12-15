@@ -83,7 +83,7 @@ A dedicated `@media (prefers-reduced-motion: reduce)` media query disables trans
 
 ## 6. Automated Testing & Verification
 
-Automated accessibility testing is enforced via `vitest-axe` and `@testing-library/react` in [test/unit/accessibility.test.tsx](file:///c:/Users/ADMIN/OneDrive/Documents/Drips/SCSK-Frontend/test/unit/accessibility.test.tsx):
+Automated accessibility testing is enforced via `vitest-axe` and `@testing-library/react` in [test/unit/accessibility.test.tsx](../test/unit/accessibility.test.tsx):
 
 - **Zero axe violations** across:
   - Baseline `ok` risk state.

@@ -220,7 +220,7 @@ describe("SSR Verification", () => {
         onReject={() => {}}
       />,
     );
-    expect(html).toContain("clearsign-dialog");
+    expect(html).toContain('role="dialog"');
   });
 });
 ```

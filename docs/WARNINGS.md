@@ -22,7 +22,7 @@ The helper function `mapToWarningViewModel(raw: unknown): WarningViewModel` norm
 
 - Generates human-friendly titles from screaming snake case codes (e.g., `UNTRUSTED_CONTRACT` -> `Untrusted Contract`).
 - Extracts or falls back to standard explanation messages.
-- Computes canonical documentation links (`https://docs.clearsign.io/warnings/{code}`).
+- Computes canonical documentation links pointing to `docs/WARNINGS.md#{code_lowercase}` on GitHub (or uses `raw.docsUrl` if provided).
 
 ## Decision Table (Severity × UI Behavior)
 
@@ -58,3 +58,49 @@ import { WarningList } from "@clearsign/react";
 
 <WarningList warnings={mappedWarnings} />;
 ```
+
+---
+
+## Core Warning Code Anchors
+
+Default documentation links from `mapToWarningViewModel` resolve to anchors in this document:
+
+### `envelope_malformed`
+
+The transaction XDR could not be decoded by `@stellar/stellar-sdk`. Signing is blocked fail-closed.
+
+### `network_mismatch`
+
+The Soroban RPC endpoint returned a network passphrase that does not match the configured `networkPassphrase`. Signing is blocked to prevent cross-network replay.
+
+### `tx_expired`
+
+The transaction's `timeBounds.maxTime` has already passed. Signing is blocked.
+
+### `simulation_failed`
+
+Soroban RPC simulation returned an execution error. Signing is blocked because final effects cannot be verified.
+
+### `simulation_unavailable`
+
+The Soroban RPC endpoint could not be reached or returned an unparseable response. Signing is blocked fail-closed.
+
+### `spec_unavailable`
+
+The target contract's `contractspecv0` metadata could not be fetched or parsed, so arguments could not be named/typed from a verified spec.
+
+### `unlimited_approval`
+
+A SEP-41 `approve` invocation requests an allowance equal to `i128::MAX` (unlimited spending). Flagged for `review` by default and can be escalated to `blocked` via `policy: { severities: { UNLIMITED_APPROVAL: "blocked" } }`.
+
+### `approval_new_spender`
+
+A SEP-41 `approve` invocation grants allowance to a spender address not listed in `knownSpenders`.
+
+### `auth_expired`
+
+A `SorobanAuthorizationEntry` has a `signatureExpirationLedger` already at or below the current ledger.
+
+### `auth_expiring`
+
+A `SorobanAuthorizationEntry` expires within `minAuthValidityLedgers`.

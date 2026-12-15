@@ -17,7 +17,7 @@ The `ClearSignModal` component supports six canonical modal states with tailored
 | **`error`**   | `riskBlocked` with error detail   | Hidden                          | `role="alert"` region              | Reject / Close button enabled |
 | **`success`** | `riskOk` ("Transaction Signed")   | Hidden (action completed)       | Polite success announcement        | Close button enabled          |
 
-Unit tests in [`test/unit/modalStates.test.tsx`](file:///test/unit/modalStates.test.tsx) verify all six states, ensuring:
+Unit tests in [`test/unit/modalStates.test.tsx`](../test/unit/modalStates.test.tsx) verify all six states, ensuring:
 
 - State gating and disabled/enabled states behave according to security invariants.
 - Screen readers receive appropriate ARIA polite and assertive live updates.
