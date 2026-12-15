@@ -7,9 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Added
 
-- F0 audit & clean-clone onboarding walkthrough in under 10 minutes with automated `pnpm run setup` script (`scripts/setup.mjs`).
+- Real `@stellar/stellar-sdk` v17 + `@clearsign/core` end-to-end integration test suite (`test/unit/sorobanIntegration.test.tsx`, `test/unit/sorobanSdkFixtures.node.test.ts`, `test/fixtures/stellarXdrFixtures.ts`) covering SAC `transfer`, SEP-41 unlimited `approve(i128::MAX)` policy gating, `FeeBumpTransaction`, network mismatch, expired transactions, malformed XDR, and classic `payment`/`changeTrust` summaries.
+- Opt-in live Soroban Testnet RPC integration suite (`pnpm run test:testnet`, `test/integration/testnet.live.test.tsx`) verified directly against `https://soroban-testnet.stellar.org`.
+- Fee-bump sponsor & max fee display, Memo display, Ledger Footprint Operations (`extendFootprintTtl`, `restoreFootprint`), `AuthorizationTree` credentials metadata (`signer`, `signatureExpirationLedger`), and optional Stellar Expert explorer links (`stellarExpertUrl`, `getExplorerUrl`).
+- `WalletSigningError.code` classification (`USER_REJECTED`, `NOT_INSTALLED`, `SIGNING_FAILED`) and `address`/`accountToSign` option forwarding in `freighterAdapter` and `stellarWalletsKitAdapter`.
+- `useClearSign` `reset()`, `onSimulationComplete`, and `@clearsign/core` `policy` / `knownSpenders` / `options` forwarding.
+- 1-click live Soroban Testnet presets, strict policy toggle, and documented expected output in `example/src/App.tsx` and `example/README.md`.
+- Property-based and fuzz test suite (`test/unit/propertyFuzz.test.tsx`) covering formatters, URL generation, warning view-models, auth tree conversion, and signing-gate monotonicity.
+- Vitest test suite (`vue/test/vue.test.ts`), `loading` prop, and CI coverage for `@clearsign/vue`.
+- Architecture overview, Stellar ecosystem positioning, and honest Known Limitations section in `README.md`.
+
+### Fixed
+
+- Repaired `@clearsign/vue` TypeScript config, `*.vue` module declarations, and stale `network.verified` schema error.
+- Added Windows `--config.node-linker=hoisted` fallback in `scripts/setup.mjs` and `scripts/test-packed-tarball.mjs`, plus guaranteed `.tmp-vite-test` cleanup in `finally`.
+- Fixed `useClearSign` swallowing `buildPreview` errors without setting `error` state.
+- Fixed crashes in `ClearSignModal` when `preview.raw` is undefined, `StateDiffViewer` on `BigInt`/circular values, `stellarExpertUrl` on invalid UTF-16 surrogates, and `convertCoreAuthToTree` on `null` auth entries.
+- Replaced dead `docs.clearsign.io` warning links with real `docs/WARNINGS.md#<code_lowercase>` anchors.
+- Refactored `test/unit/themeContrast.test.ts` to parse actual CSS tokens directly from `src/styles.module.css` instead of hardcoded hex strings.
+- Fixed flaky 500ms wall-clock assertions in `authorizationTree.test.tsx` and `stateDiffViewer.test.tsx`.
+- Fixed broken Quick Start, `stellarWalletsKitAdapter({ kit })`, props/CSS-token tables, Spanish i18n keys, and local `file:///` links across docs.
+- Upgraded `.github/workflows/publish.yml` to pnpm v12 with backend build and pre-publish verification gates, and aligned `@clearsign/core` dependency to `^0.3.0`.
+- Removed stray `.github/.github` directory.
+
+### Earlier 0.2.0-dev Milestones (Included in 0.2.0)
+
+- F0 audit & clean-clone onboarding walkthrough with automated setup script (`scripts/setup.mjs`).
 - Complete, copy-pasteable Soroban Testnet Quick Start component in `README.md` using `freighterAdapter()`.
 - Comprehensive props and member reference tables for `ClearSignModal`, `useClearSign`, `withClearSign`, `SignerAdapter`, and `ClearSignMessages`.
 - Detailed visual preview table with light and dark mode screenshot assets for all 6 modal states (`ready`, `loading`, `review`, `blocked`, `error`, `success`) in `docs/screenshots/`.

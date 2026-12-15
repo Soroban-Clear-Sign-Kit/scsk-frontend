@@ -15,6 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Clone Backend Core
+        run: git clone --depth 1 https://github.com/Soroban-Clear-Sign-Kit/SCSK-Backend.git ../SCSK-Backend
+
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
@@ -24,15 +27,27 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v3
         with:
-          version: 10
+          version: 12
+
+      - name: Build Backend Core
+        run: |
+          pnpm --dir ../SCSK-Backend install
+          pnpm --dir ../SCSK-Backend run build
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm run build
+      - name: Verify build, package, size, and tests
+        run: |
+          pnpm run typecheck
+          pnpm run build
+          pnpm run check:package
+          pnpm run check:size
+          pnpm test
 
       - name: Publish to npm
+        if: env.HAS_NPM_TOKEN == 'true'
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}

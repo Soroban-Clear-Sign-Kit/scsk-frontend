@@ -1,6 +1,7 @@
 {
   "name": "@clearsign/vue",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "license": "Apache-2.0",
   "description": "Soroban Clear-Sign Kit - Vue composables and UI components for transaction clear-signing",
   "type": "module",
   "main": "dist/index.cjs",

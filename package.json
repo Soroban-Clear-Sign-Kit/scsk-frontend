@@ -1,8 +1,16 @@
 {
   "name": "@clearsign/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Soroban Clear-Sign Kit - React hooks and UI components for transaction clear-signing",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Soroban-Clear-Sign-Kit/scsk-frontend.git"
+  },
+  "homepage": "https://github.com/Soroban-Clear-Sign-Kit/scsk-frontend#readme",
+  "bugs": {
+    "url": "https://github.com/Soroban-Clear-Sign-Kit/scsk-frontend/issues"
+  },
   "type": "module",
   "main": "dist/index.cjs",
   "module": "dist/index.js",
@@ -66,7 +74,7 @@
     "check:size": "size-limit"
   },
   "dependencies": {
-    "@clearsign/core": "^0.1.0",
+    "@clearsign/core": "^0.3.0",
     "@stellar/stellar-sdk": "^17.2.1"
   },
   "peerDependencies": {
