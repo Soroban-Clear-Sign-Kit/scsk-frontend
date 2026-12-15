@@ -501,4 +501,54 @@ describe("stellarWalletsKitAdapter", () => {
       adapter.signTransaction("input-xdr", { networkPassphrase: "test" }),
     ).rejects.toThrow(WalletSigningError);
   });
+
+  it("throws WalletSigningError when constructed without a kit instance", () => {
+    expect(() => stellarWalletsKitAdapter({} as never)).toThrow(
+      WalletSigningError,
+    );
+  });
+
+  it("falls back to getPublicKey, forwards address, and classifies user rejection", async () => {
+    const mockKit = {
+      getPublicKey: vi.fn().mockResolvedValue(testAddress),
+      signTransaction: vi.fn().mockResolvedValue({ signedXDR: testSignedXdr }),
+    };
+
+    const adapter = stellarWalletsKitAdapter({ kit: mockKit });
+    await expect(adapter.getAddress()).resolves.toBe(testAddress);
+
+    await expect(
+      adapter.signTransaction("input-xdr", {
+        networkPassphrase: "Test SDF Network ; September 2015",
+        address: testAddress,
+      }),
+    ).resolves.toBe(testSignedXdr);
+    expect(mockKit.signTransaction).toHaveBeenCalledWith("input-xdr", {
+      networkPassphrase: "Test SDF Network ; September 2015",
+      address: testAddress,
+    });
+
+    const rejectingKit = {
+      getPublicKey: vi.fn().mockRejectedValue(new Error("User declined")),
+      signTransaction: vi
+        .fn()
+        .mockRejectedValue(new Error("User cancelled signing")),
+    };
+    const rejAdapter = stellarWalletsKitAdapter({ kit: rejectingKit });
+    try {
+      await rejAdapter.signTransaction("xdr", { networkPassphrase: "test" });
+    } catch (err) {
+      expect(err).toBeInstanceOf(WalletSigningError);
+      expect((err as WalletSigningError).code).toBe("USER_REJECTED");
+    }
+
+    const emptyKit = {
+      signTransaction: vi.fn().mockResolvedValue({}),
+    };
+    const emptyAdapter = stellarWalletsKitAdapter({ kit: emptyKit });
+    await expect(emptyAdapter.getAddress()).rejects.toThrow(WalletSigningError);
+    await expect(
+      emptyAdapter.signTransaction("xdr", { networkPassphrase: "test" }),
+    ).rejects.toThrow(WalletSigningError);
+  });
 });

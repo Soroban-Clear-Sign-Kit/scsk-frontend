@@ -46,15 +46,12 @@ export function stellarExpertUrl(
   id: string,
   networkPassphrase?: string,
 ): string | null {
-  if (!id || id.length < 12) return null;
+  if (!id || !/^[CG][A-Z2-7]{11,63}$/.test(id)) return null;
   const isTestnet =
     !networkPassphrase || networkPassphrase.toLowerCase().includes("test");
   const network = isTestnet ? "testnet" : "public";
   if (id.startsWith("C")) {
-    return `https://stellar.expert/explorer/${network}/contract/${encodeURIComponent(id)}`;
+    return `https://stellar.expert/explorer/${network}/contract/${id}`;
   }
-  if (id.startsWith("G")) {
-    return `https://stellar.expert/explorer/${network}/account/${encodeURIComponent(id)}`;
-  }
-  return null;
+  return `https://stellar.expert/explorer/${network}/account/${id}`;
 }

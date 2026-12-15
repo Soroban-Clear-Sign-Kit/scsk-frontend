@@ -563,7 +563,10 @@ export function convertCoreAuthToTree(
   };
 
   return authEntries.map((entry, i) => {
-    const root = entry.root || entry;
+    const root =
+      entry && typeof entry === "object" && "root" in entry
+        ? entry.root
+        : entry;
     const mapped = mapNode(root, `auth-${i}`);
     if (entry?.credentials && typeof entry.credentials === "object") {
       mapped.credentials = {

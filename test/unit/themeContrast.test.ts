@@ -1,4 +1,46 @@
 import { describe, it, expect } from "vitest";
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+const CSS_PATH = path.resolve(__dirname, "../../src/styles.module.css");
+const cssSource = fs.readFileSync(CSS_PATH, "utf-8");
+
+function extractTokensFromBlock(blockCss: string): Record<string, string> {
+  const tokens: Record<string, string> = {};
+  const regex = /(--clearsign-[a-z0-9-]+)\s*:\s*([^;]+);/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(blockCss)) !== null) {
+    const key = match[1];
+    const value = match[2];
+    if (key && value) {
+      tokens[key] = value.trim();
+    }
+  }
+  return tokens;
+}
+
+function getThemeTokens(): {
+  light: Record<string, string>;
+  dark: Record<string, string>;
+} {
+  const lightMatch = cssSource.match(
+    /:root,\s*\[data-theme="light"\]\s*\{([\s\S]*?)\}/,
+  );
+  const darkMatch = cssSource.match(
+    /:root\[data-theme="dark"\],\s*\[data-theme="dark"\]\s*\{([\s\S]*?)\}/,
+  );
+
+  if (!lightMatch?.[1] || !darkMatch?.[1]) {
+    throw new Error(
+      "Could not locate light/dark token blocks in src/styles.module.css",
+    );
+  }
+
+  return {
+    light: extractTokensFromBlock(lightMatch[1]),
+    dark: extractTokensFromBlock(darkMatch[1]),
+  };
+}
 
 function srgbToLinear(c: number): number {
   const s = c / 255;
@@ -25,103 +67,101 @@ function getContrastRatio(hex1: string, hex2: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe("WCAG AA Theme Contrast Verification", () => {
-  // WCAG 2.1 AA requires minimum 4.5:1 for normal body text
+function requireToken(tokens: Record<string, string>, name: string): string {
+  const val = tokens[name];
+  expect(val, `Missing CSS token ${name} in src/styles.module.css`).toMatch(
+    /^#[0-9a-fA-F]{6}$/,
+  );
+  return val as string;
+}
+
+describe("WCAG AA Theme Contrast Verification (parsed directly from src/styles.module.css)", () => {
   const WCAG_AA_NORMAL_TEXT_MIN = 4.5;
+  const { light, dark } = getThemeTokens();
 
-  describe("Dark Mode Text & UI Contrast", () => {
-    const darkBg = "#121212";
-    const darkSurface = "#1e1e1e";
-    const darkText = "#f5f5f5";
-    const darkMutedText = "#a0a6ad";
-    const darkPrimary = "#8ab4f8";
-    const darkPrimaryText = "#121212";
-
+  describe("Dark Mode Tokens (src/styles.module.css)", () => {
     it("ensures normal dark mode body text exceeds WCAG AA against background", () => {
-      const ratio = getContrastRatio(darkText, darkBg);
+      const ratio = getContrastRatio(
+        requireToken(dark, "--clearsign-text"),
+        requireToken(dark, "--clearsign-bg"),
+      );
       expect(ratio).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
     });
 
     it("ensures dark mode muted text meets WCAG AA against background and surface", () => {
-      const ratioAgainstBg = getContrastRatio(darkMutedText, darkBg);
-      const ratioAgainstSurface = getContrastRatio(darkMutedText, darkSurface);
-      expect(ratioAgainstBg).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
-      expect(ratioAgainstSurface).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
+      const muted = requireToken(dark, "--clearsign-text-muted");
+      expect(
+        getContrastRatio(muted, requireToken(dark, "--clearsign-bg")),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+      expect(
+        getContrastRatio(muted, requireToken(dark, "--clearsign-surface")),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
     });
 
     it("ensures primary action button text meets WCAG AA in dark mode", () => {
-      const ratio = getContrastRatio(darkPrimaryText, darkPrimary);
-      expect(ratio).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
-    });
-  });
-
-  describe("Dark Mode Warning & Risk Banners Contrast", () => {
-    it("ensures 'ok' risk banner meets WCAG AA contrast in dark mode", () => {
-      const okBg = "#0f381e";
-      const okText = "#81c995";
-      const ratio = getContrastRatio(okText, okBg);
+      const ratio = getContrastRatio(
+        requireToken(dark, "--clearsign-primary-text"),
+        requireToken(dark, "--clearsign-primary"),
+      );
       expect(ratio).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
     });
 
-    it("ensures 'review' warning/risk banner meets WCAG AA contrast in dark mode", () => {
-      const reviewBg = "#3c2a04";
-      const reviewText = "#fdd663";
-      const ratio = getContrastRatio(reviewText, reviewBg);
-      expect(ratio).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
-    });
-
-    it("ensures 'blocked' risk banner meets WCAG AA contrast in dark mode", () => {
-      const blockedBg = "#441616";
-      const blockedText = "#f28b82";
-      const ratio = getContrastRatio(blockedText, blockedBg);
-      expect(ratio).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
-    });
-
-    it("ensures 'info' warning banner meets WCAG AA contrast in dark mode", () => {
-      const infoBg = "#102a45";
-      const infoText = "#8ab4f8";
-      const ratio = getContrastRatio(infoText, infoBg);
-      expect(ratio).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+    it("ensures all risk banners (ok, review, blocked, info) meet WCAG AA in dark mode", () => {
+      const pairs: Array<[string, string]> = [
+        ["--clearsign-risk-ok-text", "--clearsign-risk-ok-bg"],
+        ["--clearsign-risk-review-text", "--clearsign-risk-review-bg"],
+        ["--clearsign-risk-blocked-text", "--clearsign-risk-blocked-bg"],
+        ["--clearsign-risk-info-text", "--clearsign-risk-info-bg"],
+      ];
+      for (const [fg, bg] of pairs) {
+        expect(
+          getContrastRatio(requireToken(dark, fg), requireToken(dark, bg)),
+          `Contrast failed for ${fg} on ${bg}`,
+        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+      }
     });
 
     it("ensures positive and negative balance indicators meet WCAG AA against dark surface", () => {
-      const darkSurface = "#1e1e1e";
-      const positive = "#81c995";
-      const negative = "#f28b82";
-
-      expect(getContrastRatio(positive, darkSurface)).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
-      expect(getContrastRatio(negative, darkSurface)).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
+      const surface = requireToken(dark, "--clearsign-surface");
+      expect(
+        getContrastRatio(requireToken(dark, "--clearsign-positive"), surface),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+      expect(
+        getContrastRatio(requireToken(dark, "--clearsign-negative"), surface),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
     });
   });
 
-  describe("Light Mode Reference Contrast", () => {
-    it("ensures default light mode colors also meet WCAG AA contrast", () => {
-      const lightBg = "#ffffff";
-      const lightText = "#1a1a1a";
-      const lightMuted = "#5f6368";
-      expect(getContrastRatio(lightText, lightBg)).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
-      expect(getContrastRatio(lightMuted, lightBg)).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
+  describe("Light Mode Tokens (src/styles.module.css)", () => {
+    it("ensures light mode text, muted text, and primary button meet WCAG AA", () => {
+      const bg = requireToken(light, "--clearsign-bg");
+      expect(
+        getContrastRatio(requireToken(light, "--clearsign-text"), bg),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+      expect(
+        getContrastRatio(requireToken(light, "--clearsign-text-muted"), bg),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+      expect(
+        getContrastRatio(
+          requireToken(light, "--clearsign-primary-text"),
+          requireToken(light, "--clearsign-primary"),
+        ),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+    });
 
-      // Warning banners in light mode
-      expect(getContrastRatio("#137333", "#e6f4ea")).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
-      expect(getContrastRatio("#854400", "#fef7e0")).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
-      expect(getContrastRatio("#c5221f", "#fce8e6")).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL_TEXT_MIN,
-      );
+    it("ensures all risk banners (ok, review, blocked, info) meet WCAG AA in light mode", () => {
+      const pairs: Array<[string, string]> = [
+        ["--clearsign-risk-ok-text", "--clearsign-risk-ok-bg"],
+        ["--clearsign-risk-review-text", "--clearsign-risk-review-bg"],
+        ["--clearsign-risk-blocked-text", "--clearsign-risk-blocked-bg"],
+        ["--clearsign-risk-info-text", "--clearsign-risk-info-bg"],
+      ];
+      for (const [fg, bg] of pairs) {
+        expect(
+          getContrastRatio(requireToken(light, fg), requireToken(light, bg)),
+          `Contrast failed for ${fg} on ${bg}`,
+        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_MIN);
+      }
     });
   });
 });
